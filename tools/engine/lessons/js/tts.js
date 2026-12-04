@@ -18,8 +18,14 @@ const srcOf = id => { const p = P(); return (p && p.__AUD && p.__AUD[id]) || '..
 const APK = /^book\.[a-z0-9]+\.local$/.test(location.hostname); const BL = {};
 const blobSrc = id => BL[id] || (BL[id] = fetch(srcOf(id)).then(r => r.arrayBuffer()).then(b => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))).catch(() => srcOf(id)));
 export const has = (v, t) => !!(MAP && MAP[keyOf(v, t)]);
-export const rate = () => store.get('rate', 1);
-export const setRate = r => store.set('rate', r);
+// سرعةُ النطق: مفتاحٌ واحدٌ يشتركُ فيه الكتابُ والدروس (يُحفظُ على الجهاز)
+const RK = '{{KEY}}-rate'; let memRate = 1;
+try { const v = parseFloat(localStorage.getItem(RK)); if (v > 0) memRate = v; } catch (e) {}
+export const SPEEDS = [.5, .75, 1, 1.25];
+export const rate = () => { try { const v = parseFloat(localStorage.getItem(RK)); if (v > 0) return v; } catch (e) {} return memRate; };
+export function setRate(r) { memRate = r; try { localStorage.setItem(RK, r); } catch (e) {} if (audio) { audio.playbackRate = r; } document.querySelectorAll('[data-rate-label]').forEach(e => e.textContent = rlabel(r)); document.querySelectorAll('select.spdsel').forEach(s => s.value = String(r)); }
+export const rlabel = r => '🐢 ' + String(r).replace(/^0/, '') + '×';
+addEventListener('message', e => { const d = e.data || {}; if (d.mbrate) setRate(+d.mbrate); });
 
 let audio = null, token = 0, curEnd = null;
 const synth = window.speechSynthesis;
@@ -37,7 +43,7 @@ export async function say(text, { v = 'n', onend = () => {} } = {}) {
   const id = m[keyOf(v, text)] || m[keyOf('n', text)];
   if (id) {
     const src = APK ? await blobSrc(id) : srcOf(id); if (my !== token) return;
-    audio = new Audio(src); audio.playbackRate = rate();
+    audio = new Audio(src); audio.preservesPitch = true; audio.mozPreservesPitch = true; audio.webkitPreservesPitch = true; audio.playbackRate = rate();
     audio.onended = () => done(false); audio.onerror = () => fallback();
     audio.play().catch(() => done(true)); return;
   }
@@ -46,7 +52,7 @@ export async function say(text, { v = 'n', onend = () => {} } = {}) {
     if (my !== token) return;
     if (!synth) return done(true);
     const u = new SpeechSynthesisUtterance(norm(text).replace(/\/(\w+)\//g, '$1'));
-    u.lang = 'en-US'; u.rate = .85 * rate();
+    u.lang = 'en-US'; u.rate = .8 * rate();
     const V = synth.getVoices().filter(x => /^en[-_]US/i.test(x.lang)); if (V.length) u.voice = V.find(x => /Natural|Neural|Google|Samantha/i.test(x.name)) || V[0];
     u.onend = () => done(false); u.onerror = () => done(true); synth.speak(u);
   }

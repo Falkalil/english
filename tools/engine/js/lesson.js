@@ -28,5 +28,13 @@ export function initLessons(LESSONS, opt) {
     if (l) { chip.textContent = (l.kind === 'test' ? '📝 ابدأ: ' : '▶ ابدأ الدرسَ التفاعليّ: ') + l.short; chip.onclick = () => open(l); }
   }
   addEventListener('message', e => { const d = e.data || {}; if (d.mb === 'need' && window.__IMG && e.source) e.source.postMessage({ mbdata: { __IMG: window.__IMG, __AUDMAP: window.__AUDMAP, __AUD: window.__AUD } }, '*'); if (d.mb === 'close') close(); if (d.mb === 'go') { close(); opt.goTo(d.p); } });
+  // سرعةُ النطق من شريطِ الكتاب
+  const RK = '{{KEY}}-rate', SP = [.5, .75, 1, 1.25]; let rt = 1; try { rt = parseFloat(localStorage.getItem(RK)) || 1; } catch (e) {}
+  const lbl = () => { const e = document.getElementById('spdLbl'); if (e) e.textContent = String(rt).replace(/^0/, '') + '×'; };
+  const setR = (r, send) => { rt = r; try { localStorage.setItem(RK, r); } catch (e) {} lbl(); if (send) try { fr.contentWindow.postMessage({ mbrate: r }, '*'); } catch (e) {} };
+  addEventListener('message', e => { const d = e.data || {}; if (d.mb === 'rate') setR(+d.r, false); if (d.mb === 'need') setTimeout(() => { try { fr.contentWindow.postMessage({ mbrate: rt }, '*'); } catch (e) {} }, 50); });
+  fr.addEventListener('load', () => { try { fr.contentWindow.postMessage({ mbrate: rt }, '*'); } catch (e) {} });
+  const sb = document.getElementById('btnSpd'); lbl();
+  if (sb) sb.onclick = () => { setR(SP[(SP.indexOf(rt) + 1) % SP.length] || 1, true); const t = document.getElementById('toast'); if (t) { t.textContent = '🔊 سرعةُ النطق: ' + String(rt).replace(/^0/, '') + '× (الحوارات والكلمات والحروف والأناشيد)'; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2500); } };
   return { open, close, update, isOpen: () => root.classList.contains('open') };
 }

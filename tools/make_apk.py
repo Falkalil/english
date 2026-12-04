@@ -118,7 +118,10 @@ def main(g, template, p12, pw, out):
         n = i.filename
         if n.startswith('META-INF/') or n.startswith('assets/'): continue
         b = T.read(n)
-        if n == 'AndroidManifest.xml': b = patch_utf16(b, 'sa.arb1.book', f'sa.{tag}.book'); assert b.count(f'sa.{tag}.book'.encode('utf-16-le'))
+        if n == 'AndroidManifest.xml':
+            b = patch_utf16(b, 'sa.arb1.book', f'sa.{tag}.book'); assert b.count(f'sa.{tag}.book'.encode('utf-16-le'))
+            vc = struct.pack('<HBBI', 8, 0, 0x10, 4); assert b.count(vc) == 1  # versionCode
+            b = b.replace(vc, struct.pack('<HBBI', 8, 0, 0x10, int(os.environ.get('VERSION_CODE', '5'))))
         elif n == 'classes.dex': b = patch_dex(b, b'arb1', tag.encode())
         elif n == 'resources.arsc':
             b = patch_utf16(b, 'sa.arb1.book', f'sa.{tag}.book')

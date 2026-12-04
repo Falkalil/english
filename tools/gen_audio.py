@@ -10,23 +10,23 @@ KDIR = os.environ.get('KOKORO_DIR', '/home/claude/tts')
 CACHE = os.environ.get('AUDIO_CACHE', '/home/claude/english/build/audio-cache')
 
 # صوت: (أساس Kokoro أو خليط، السرعة، رفع الطبقة)
-VOICES = {
-    'n':  ('af_heart', .88, 1.0),          # الراوي/المعلّمة: الجمل والتعليمات
-    'w':  ('af_heart', .80, 1.0),          # الكلمات المفردة (أبطأ)
-    'ln': ('af_heart', .80, 1.0),          # أسماء الحروف
-    'ph': ('af_heart', .80, 1.0),          # أصوات الحروف
-    'T':  ('am_michael', .88, 1.0),        # المعلّم
-    'F':  ('af_sarah', .88, 1.0),          # المعلّمة / الأم
-    'M':  ('am_adam', .9, 1.0),            # رجل / الأب
-    'Lb': ({'am_puck': .6, 'af_sky': .4}, .92, 1.22),   # لبيب (شخصية كرتونية – ولد)
-    'La': ({'af_jessica': .7, 'af_sky': .3}, .92, 1.18),  # لبيبة (شخصية كرتونية – بنت)
-    'b1': ({'am_puck': .5, 'af_sky': .5}, .9, 1.12),
-    'b2': ({'am_echo': .55, 'af_nicole': .45}, .9, 1.14),
-    'b3': ({'am_michael': .5, 'af_bella': .5}, .9, 1.16),
-    'g1': ('af_bella', .9, 1.10),
-    'g2': ('af_nicole', .9, 1.12),
-    'g3': ('af_sky', .9, 1.10),
-    'g4': ('af_kore', .9, 1.12),
+VOICES = {  # (صوت Kokoro، السرعة، رفع الطبقة) — أصواتٌ طبيعيّةٌ دافئة بسرعةٍ هادئة، بلا تغييرٍ صناعيٍّ للطبقة
+    'n':  ('af_heart', .85, 1.0),          # الراوية/المعلّمة: الجمل والتعليمات والأناشيد
+    'w':  ('af_heart', .75, 1.0),          # الكلمات المفردة
+    'ln': ('af_heart', .75, 1.0),          # أسماء الحروف
+    'ph': ('af_heart', .75, 1.0),          # أصوات الحروف
+    'T':  ('am_michael', .85, 1.0),        # المعلّم
+    'F':  ('af_bella', .85, 1.0),          # المعلّمة / الأم
+    'M':  ('am_onyx', .85, 1.0),           # رجل / الأب
+    'Lb': ('am_puck', .85, 1.0),           # لبيب
+    'La': ('af_aoede', .85, 1.0),          # لبيبة
+    'b1': ('bm_george', .85, 1.0),         # أولاد
+    'b2': ('bm_fable', .85, 1.0),
+    'b3': ('am_fenrir', .85, 1.0),
+    'g1': ('af_nicole', .85, 1.0),         # بنات
+    'g2': ('bf_emma', .85, 1.0),
+    'g3': ('af_kore', .85, 1.0),
+    'g4': ('bf_isabella', .85, 1.0),
 }
 # نطقُ أسماءِ العلم (IPA) لتصحيحِ نطقِ الأسماءِ العربيّة
 NAMES = {
@@ -69,6 +69,7 @@ def style(base):
 TOK = re.compile(r'/([A-Za-zıI_2]+)/|\b(' + '|'.join(sorted(NAMES, key=len, reverse=True)) + r")\b|\{([A-Z])\}")
 LETTERS = re.compile(r'^[A-Za-z](?:[\s,.-]+[A-Za-z])*[.!]?$')
 def phonemes(text, voice):
+    lang = 'en-gb' if VOICES[voice][0].startswith('b') and isinstance(VOICES[voice][0], str) else 'en-us'
     """نصٌّ → فونيمات: الأجزاءُ العاديّة بـ espeak، والأصواتُ /x/ وأسماءُ العلمِ من القواميس أعلاه."""
     k = K(); t = norm(text)
     if voice == 'ln':  # اسمُ الحرف
@@ -87,20 +88,21 @@ def phonemes(text, voice):
         if m.group(1) and m.group(1) not in SOUNDS:
             continue  # ليس صوتَ حرف: يبقى نصًّا عاديًّا
         seg = t[last:m.start()]
-        if seg.strip(): out.append(k.tokenizer.phonemize(seg))
+        if seg.strip(): out.append(k.tokenizer.phonemize(seg, lang))
         out.append(SOUNDS[m.group(1)] if m.group(1) else NAMES[m.group(2)] if m.group(2) else k.tokenizer.phonemize(m.group(3)))
         # احتفظْ بعلامةِ الترقيمِ التالية
         last = m.end()
     seg = t[last:]
-    if seg.strip(): out.append(k.tokenizer.phonemize(seg))
+    if seg.strip(): out.append(k.tokenizer.phonemize(seg, lang))
     ph = ' '.join(x.strip() for x in out if x.strip())
     return re.sub(r'\s+([,.!?;:])', r'\1', ph)
 
 def synth(voice, text, out_mp3):
     base, speed, pitch = VOICES[voice]
     ph = phonemes(text, voice)
-    s, sr = K().create(ph, voice=style(base), speed=speed, lang='en-us', is_phonemes=True)
-    pad = np.zeros(int(sr * .08), dtype=np.float32)
+    lang = 'en-gb' if isinstance(base, str) and base.startswith('b') else 'en-us'
+    s, sr = K().create(ph, voice=style(base), speed=speed, lang=lang, is_phonemes=True)
+    pad = np.zeros(int(sr * .18), dtype=np.float32)
     s = np.concatenate([pad, s, pad])
     with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as f: wav = f.name
     sf.write(wav, s, sr)
@@ -116,7 +118,7 @@ def main(gdir, listfile):
     for v, t in pairs:
         key = f'{v}|{norm(t)}'
         if key in idx: continue
-        h = hashlib.sha1(f'v3|{v}|{norm(t)}|{VOICES[v]}'.encode()).hexdigest()[:12]
+        h = hashlib.sha1(f'v4|{v}|{norm(t)}|{VOICES[v]}'.encode()).hexdigest()[:12]
         c = f'{CACHE}/{h}.mp3'
         if not os.path.exists(c) or os.path.getsize(c) < 500:
             synth(v, t, c); n_new += 1

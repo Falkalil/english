@@ -1,6 +1,6 @@
 // الكتابُ التفاعليّ للغة الإنجليزية (We Can!) — محرّكُ الدروسِ المبنيّةِ على البيانات
 import { $, $$, AR, store, star, toast, shuf, pick, good, bad } from './kit.js';
-import { say, sayAll, stop as stopTTS, rate, setRate } from './tts.js';
+import { say, sayAll, stop as stopTTS, rate, setRate, SPEEDS, rlabel } from './tts.js';
 import { tabGames, openTools } from './play.js';
 import { META, UNITS_META, ITEMS, CAST, BOT as DBOT } from './book.js';
 
@@ -46,13 +46,13 @@ function home() {
   const itemLink = id => { const U = ITEMS[id]; return `<a class="unit ${U.kind}" href="#/u/${id}"><span class="un">${U.badge}</span><span class="ut">${U.t}<small>${U.ar ? U.ar + ' · ' : ''}ص ${AR(U.p[0])}–${AR(U.p[1])}</small></span></a>`; };
   main.innerHTML = `${lastI ? `<a class="resume" href="#/u/${last}">▶ تابعْ من حيثُ توقّفت: <b>${lastI.t}</b> <small>(${UNITS_META.find(M => M.items.includes(last))?.t || ''})</small></a>` : ''}
     <div class="hero"><img src="${PIMG(1 - OFF)}" alt=""><div><span class="tag">${META.tag}</span><h2 class="en" dir="ltr">${META.name}</h2><p>${META.intro}</p>
-    <div class="row"><span class="meta">سرعةُ النطق:</span><span class="seg" id="rateSeg"><button data-r=".75">🐢 بطيء</button><button data-r="1">عاديّ</button></span></div></div></div>
+    <div class="row"><span class="meta">سرعةُ النطق:</span><span class="seg" id="rateSeg">${SPEEDS.map(r => `<button data-r="${r}">${String(r).replace(/^0/, '')}×</button>`).join('')}</span></div></div></div>
     <div class="hgrid"><a class="hcard tools" href="#/tools">🎡<b>أدواتُ الصفّ</b><small>العجلة · اختيارٌ عشوائيّ · مجموعات · مؤقّت</small></a><a class="hcard abc" href="#/u/${META.abcId}">🔤<b>الحروفُ وأصواتُها</b><small>Alphabet · Phonics — استمعْ إلى اسمِ الحرفِ وصوتِه</small></a></div>
     ${UNITS_META.map(M => `<section class="chap" style="--c:${M.c}"><div class="chh"><span class="chn">${M.n ? AR(M.n) : '★'}</span><div><b class="en" dir="ltr">${M.t}</b><small>${M.ar} · ص ${AR(M.p[0])}–${AR(M.p[1])}</small></div></div>
       <div class="units">${M.items.filter(id => ITEMS[id]).map(itemLink).join('')}</div></section>`).join('')}
     <footer>تصميم: أ. فهد الشيخي</footer>`;
   const rs = $('#rateSeg'); const mark = () => $$('button', rs).forEach(b => b.classList.toggle('on', +b.dataset.r === rate())); mark();
-  $$('button', rs).forEach(b => b.onclick = () => { setRate(+b.dataset.r); mark(); say('Hello! Let\'s learn English.', { v: 'n' }); });
+  $$('button', rs).forEach(b => b.onclick = () => { setRate(+b.dataset.r); parent !== window && parent.postMessage({ mb: 'rate', r: +b.dataset.r }, '*'); mark(); say('Hello! Let\'s learn English.', { v: 'n' }); });
 }
 
 /* ══════════ الدرس ══════════ */
@@ -164,7 +164,7 @@ const BLOCK = {
   dialog(el, b, U, key) {
     const who = [...new Set(b.lines.map(l => l[0]))];
     const c = card(el, H(b, 'Listen and say.', 'استمعْ وردّد'), `${b.title ? `<h3 class="en" dir="ltr">${b.title}</h3>` : ''}
-      <div class="row dctl"><button class="btn sm" data-a="all">▶ استمعْ إلى الحوار</button><span class="meta">🎭 لعبُ الأدوار — أنا:</span>${who.map(w => { const [n, col, , e] = castOf(w); return `<button class="role" data-w="${w}" style="--rc:${col}">${e} ${en(n)}</button>`; }).join('')}</div>
+      <div class="row dctl"><button class="btn sm" data-a="all">▶ استمعْ إلى الحوار</button><label class="meta">السرعة <select class="spdsel">${SPEEDS.map(r => `<option value="${r}" ${r === rate() ? 'selected' : ''}>${String(r).replace(/^0/, '')}×</option>`).join('')}</select></label><span class="meta">🎭 لعبُ الأدوار — أنا:</span>${who.map(w => { const [n, col, , e] = castOf(w); return `<button class="role" data-w="${w}" style="--rc:${col}">${e} ${en(n)}</button>`; }).join('')}</div>
       <div class="dlg" dir="ltr">${b.lines.map(([w, t], i) => { const [n, col, v, e] = castOf(w); return `<div class="bub ${who.indexOf(w) % 2 ? 'r' : 'l'}" data-i="${i}" style="--bc:${col}"><span class="who">${e}<small>${esc(n)}</small></span><span class="bt say" data-say="${esc(t)}" data-v="${v}" lang="en">${esc(t)}</span></div>`; }).join('')}</div><div class="fb"></div>`);
     const bubs = $$('.bub', c); let cancel = null, waitRes = null;
     const reset = () => { cancel && cancel(); cancel = null; bubs.forEach(x => x.classList.remove('cur', 'mine')); $$('.role', c).forEach(x => x.classList.remove('on')); $('.fb', c).innerHTML = ''; };
@@ -175,6 +175,7 @@ const BLOCK = {
         onend: st => { bubs.forEach(x => x.classList.remove('cur')); if (!st && me) { $('.fb', c).innerHTML = '🎉 أحسنت! أدّيتَ دورَك. Great acting!'; star(2); } } });
     };
     $('[data-a="all"]', c).onclick = () => run(null);
+    $('.spdsel', c).onchange = e => { setRate(+e.target.value); parent !== window && parent.postMessage({ mb: 'rate', r: +e.target.value }, '*'); };
     $$('.role', c).forEach(r => r.onclick = () => run(r.dataset.w));
     $('.fb', c).onclick = e => { const a = e.target.closest('[data-a]'); if (!a || !waitRes) return; const i = bubs.findIndex(x => x.classList.contains('cur'));
       if (a.dataset.a === 'hint') { say(b.lines[i][1], { v: castOf(b.lines[i][0])[2] }); return; }
@@ -271,5 +272,7 @@ $('#botIn').onkeydown = e => { if (e.key !== 'Enter' || !e.target.value.trim()) 
 
 /* ══════════ عامّ ══════════ */
 $('#stars').textContent = '⭐ ' + AR(store.get('stars', 0));
+{ const sb = document.createElement('button'); sb.className = 'hb'; sb.id = 'spd'; sb.title = 'سرعة النطق'; sb.dataset.rateLabel = 1; sb.textContent = rlabel(rate()); $('#present').before(sb);
+  sb.onclick = () => { const r = SPEEDS[(SPEEDS.indexOf(rate()) + 1) % SPEEDS.length] || 1; setRate(r); parent !== window && parent.postMessage({ mb: 'rate', r }, '*'); toast('سرعةُ النطق: ' + String(r).replace(/^0/, '') + '×'); say('Hello!', { v: 'n' }); }; }
 $('#present').onclick = () => { document.body.classList.toggle('present'); toast(document.body.classList.contains('present') ? '🖥️ وضعُ العرضِ على السبّورة' : 'الوضعُ العاديّ'); };
 (window.__DATA || Promise.resolve()).then(route);
