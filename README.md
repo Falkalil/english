@@ -18,8 +18,9 @@
 
 - Top Goal 1: https://falkalil.github.io/english/topgoal1/ · [APK](https://github.com/Falkalil/english/raw/downloads/topgoal1.apk) · [دون إنترنت (ملف واحد)](https://github.com/Falkalil/english/raw/downloads/topgoal1-offline.html)
 - Top Goal 2: https://falkalil.github.io/english/topgoal2/ · [APK](https://github.com/Falkalil/english/raw/downloads/topgoal2.apk) · [دون إنترنت (ملف واحد)](https://github.com/Falkalil/english/raw/downloads/topgoal2-offline.html)
-- Welcome + Units 1–4 من كتاب الطالب وكتاب التمارين. Top Goal 2 بتسجيلات الكتاب الأصلية على أيقونات السمّاعة (٥٨ مسارًا)، وTop Goal 1 بنطقٍ طبيعيّ مولَّد مسبقًا مع التحكّم في السرعة.
-- البناء: `tools/topgoal/` (المحتوى في `content/tg1.py` و`tg2.py`).
+- Top Goal 3: https://falkalil.github.io/english/topgoal3/ · [APK](https://github.com/Falkalil/english/raw/downloads/topgoal3.apk) · [دون إنترنت (ملف واحد)](https://github.com/Falkalil/english/raw/downloads/topgoal3-offline.html)
+- Welcome + Units 1–4 من كتاب الطالب وكتاب التمارين. Top Goal 2 وTop Goal 3 بتسجيلات الكتاب الأصلية على أيقونات السمّاعة (٥٨ و٥٢ مسارًا)، وTop Goal 1 بنطقٍ طبيعيّ مولَّد مسبقًا مع التحكّم في السرعة.
+- البناء: `tools/topgoal/` (المحتوى في `content/tg1.py` و`tg2.py` و`tg3.py`).
 
 ## إعادة البناء
 

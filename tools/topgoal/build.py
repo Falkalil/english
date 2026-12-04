@@ -134,9 +134,9 @@ def build(g, audio=True):
     if os.path.exists(tf):
         os.makedirs(os.path.join(OUT, 'tracks'), exist_ok=True)
         for k, v in json.load(open(tf)).items():
-            for x, y, sec, t in v:
+            for x, y, sec, t, *lab in v:
                 tid = f'{sec}-{t}'; shutil.copyfile(f'{WORK}/tg{g}/tracks/{tid}.mp3', os.path.join(OUT, 'tracks', tid + '.mp3'))
-                TRACKS.setdefault(int(k), []).append([x, y, tid, ('Workbook' if sec == 'WB' else "Student's Book") + ' · Track ' + t])
+                TRACKS.setdefault(int(k), []).append([x, y, tid, lab[0] if lab else ('Workbook' if sec == 'WB' else "Student's Book") + ' · Track ' + t])
     book = {'title': M['title'], 'pages': N, 'w': W, 'h': Hh, 'ltr': True, 'creditTop': M.get('creditTop', 66), 'creditColor': M.get('creditColor', '#1f6b52')}
     data = f"""// بيانات الكتاب التفاعلي — {M['title']} (مولَّد بـ tools/build.py)
 export const BOOK = {json.dumps(book, ensure_ascii=False)};
