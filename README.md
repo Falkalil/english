@@ -22,6 +22,14 @@
 - Welcome + Units 1–4 من كتاب الطالب وكتاب التمارين. Top Goal 2 وTop Goal 3 بتسجيلات الكتاب الأصلية على أيقونات السمّاعة (٥٨ و٥٢ مسارًا)، وTop Goal 1 بنطقٍ طبيعيّ مولَّد مسبقًا مع التحكّم في السرعة.
 - البناء: `tools/topgoal/` (المحتوى في `content/tg1.py` و`tg2.py` و`tg3.py`).
 
+## Super Goal (المرحلة المتوسطة — الفصل الدراسي الأول)
+
+- Super Goal 1 (الأول المتوسط): https://falkalil.github.io/english/supergoal1/ · [دون إنترنت (ملف واحد)](https://github.com/Falkalil/english/raw/downloads/supergoal1-offline.html)
+- Super Goal 2 (الثاني المتوسط): https://falkalil.github.io/english/supergoal2/ · [دون إنترنت (ملف واحد)](https://github.com/Falkalil/english/raw/downloads/supergoal2-offline.html)
+- Super Goal 3 (الثالث المتوسط): https://falkalil.github.io/english/supergoal3/ · [دون إنترنت (ملف واحد)](https://github.com/Falkalil/english/raw/downloads/supergoal3-offline.html)
+- Part 1 من كتاب الطالب: Super Goal 1 و2 الوحدات 1–8 + EXPANSION، وSuper Goal 3 الوحدات 1–6 + EXPANSION. نطقٌ طبيعيّ مولَّد مسبقًا (لا تسجيلات أصلية مرفقة).
+- البناء: `tools/supergoal/` (المحتوى في `content/sg1*.py` و`sg2*.py` و`sg3.py`): `python3 tools/supergoal/build.py 1`.
+
 ## إعادة البناء
 
 - المحتوى: `tools/content/g1.py` … `g3.py` (نصوص الكتاب، الشخصيات وأصواتها، الأنشطة). المحرّك: `tools/engine/`.
